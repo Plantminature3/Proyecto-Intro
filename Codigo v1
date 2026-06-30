@@ -1,0 +1,60 @@
+const int sensor = 2;
+const int led = 8;
+const int buzzer = 9;
+
+int contadorObjetos = 0;       // Variable para contar las veces que se atraviesa el láser
+int estadoAnterior = HIGH;     // Almacena el último estado del sensor (asumimos HIGH/Láser continuo al inicio)
+
+void setup() {
+  pinMode(sensor, INPUT);
+  pinMode(led, OUTPUT);
+  pinMode(buzzer, OUTPUT);
+  
+  Serial.begin(9600);          // Iniciamos la comunicación serial
+  Serial.println("--- Sistema Listo: Esperando interrupcion de laser ---");
+}
+
+void loop() {
+  int estadoActual = digitalRead(sensor);
+
+  // DETECCIÓN DE CAMBIO DE ESTADO (Para que solo se ejecute UNA vez al cambiar)
+  if (estadoActual != estadoAnterior) {
+    
+    if (estadoActual == LOW) { 
+      // ¡EL LÁSER SE INTERRUMPIÓ JUSTO AHORA!
+      contadorObjetos++; // Sumamos 1 al contador
+      
+      Serial.println("Laser interrumpido!");
+      Serial.print("Total de objetos detectados: ");
+      Serial.println(contadorObjetos);
+      
+      digitalWrite(led, HIGH);
+      
+      // EFECTO SIRENA (Ideal para buzzer activo usando PWM manual)
+      // Tono ascendente
+      for (int i = 0; i < 3; i++) { // Se repite 3 veces el ciclo de sirena
+        for (int f = 1500; f >= 800; f -= 20) {
+          digitalWrite(buzzer, HIGH); delayMicroseconds(f);
+          digitalWrite(buzzer, LOW);  delayMicroseconds(f);
+        }
+        // Tono descendente
+        for (int f = 800; f <= 1500; f += 20) {
+          digitalWrite(buzzer, HIGH); delayMicroseconds(f);
+          digitalWrite(buzzer, LOW);  delayMicroseconds(f);
+        }
+      }
+
+    } else {
+      // ¡EL LÁSER SE DETECTÓ DE NUEVO (se restableció el paso)!
+      Serial.println("Laser detectado (Camino libre)");
+      digitalWrite(led, LOW);
+      digitalWrite(buzzer, LOW); // Nos aseguramos de apagar el buzzer
+    }
+    
+    // Pequeño delay de estabilidad para evitar lecturas falsas (debounce)
+    delay(50);
+  }
+
+  // Guardamos el estado actual para la siguiente vuelta del loop
+  estadoAnterior = estadoActual;
+}
